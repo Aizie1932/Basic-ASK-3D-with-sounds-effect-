@@ -1,0 +1,1037 @@
+<!DOCTYPE html>
+<html lang="ms" class="h-full">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASK Monopoly – Kuiz Asas Sains Komputer</title>
+<script src="https://cdn.tailwindcss.com/3.4.17"></script>
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+:root {
+  --neon-blue: #00d4ff;
+  --neon-purple: #a855f7;
+  --neon-pink: #f472b6;
+  --neon-green: #34d399;
+  --neon-gold: #fbbf24;
+  --bg-dark: #0a0e1a;
+  --glass-bg: rgba(15, 23, 42, 0.7);
+  --glass-border: rgba(100, 200, 255, 0.15);
+}
+body {
+  font-family: 'Rajdhani', sans-serif;
+  background: var(--bg-dark);
+  color: #e2e8f0;
+}
+/* Animated Background */
+.cyber-bg {
+  position: fixed; inset: 0; z-index: 0; overflow: hidden;
+  background: linear-gradient(135deg, #0a0e1a 0%, #1a1040 50%, #0a0e1a 100%);
+}
+.cyber-bg::before {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 30% 20%, rgba(0,212,255,0.08) 0%, transparent 50%),
+              radial-gradient(ellipse at 70% 80%, rgba(168,85,247,0.08) 0%, transparent 50%);
+  animation: bgPulse 8s ease-in-out infinite alternate;
+}
+@keyframes bgPulse { 0%{opacity:0.5} 100%{opacity:1} }
+.particle {
+  position: absolute; border-radius: 50%; pointer-events: none;
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0% { transform: translateY(100%) scale(0); opacity: 0; }
+  10% { opacity: 1; }
+  90% { opacity: 0.5; }
+  100% { transform: translateY(-100%) scale(1); opacity: 0; }
+}
+/* Glass morphism */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(12px);
+  border: 1px solid var(--glass-border);
+  border-radius: 16px;
+}
+.glass-sm {
+  background: rgba(15, 23, 42, 0.5);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--glass-border);
+  border-radius: 10px;
+}
+/* Neon text */
+.neon-text {
+  font-family: 'Orbitron', sans-serif;
+  text-shadow: 0 0 10px var(--neon-blue), 0 0 30px var(--neon-blue), 0 0 60px rgba(0,212,255,0.3);
+}
+.neon-gold { text-shadow: 0 0 10px var(--neon-gold), 0 0 30px var(--neon-gold); }
+/* Board */
+.board-container {
+  position: relative;
+  width: 100%; max-width: 520px; aspect-ratio: 1;
+  margin: 0 auto;
+}
+.board-cell {
+  position: absolute;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  font-size: 0.55rem; text-align: center; padding: 2px;
+  border: 1px solid var(--glass-border);
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  transition: all 0.3s ease;
+  cursor: pointer;
+  overflow: hidden;
+}
+.board-cell:hover {
+  border-color: var(--neon-blue);
+  box-shadow: 0 0 15px rgba(0,212,255,0.3);
+  z-index: 5;
+}
+.board-cell.active-cell {
+  animation: cellPulse 1.5s ease-in-out infinite;
+  border-color: var(--neon-green);
+  box-shadow: 0 0 20px rgba(52,211,153,0.5);
+}
+@keyframes cellPulse {
+  0%, 100% { box-shadow: 0 0 10px rgba(52,211,153,0.3); }
+  50% { box-shadow: 0 0 25px rgba(52,211,153,0.6); }
+}
+.cell-owned-p1 { border-color: var(--neon-blue) !important; box-shadow: 0 0 10px rgba(0,212,255,0.4) !important; }
+.cell-owned-p2 { border-color: var(--neon-pink) !important; box-shadow: 0 0 10px rgba(244,114,182,0.4) !important; }
+.cell-owned-p3 { border-color: var(--neon-green) !important; box-shadow: 0 0 10px rgba(52,211,153,0.4) !important; }
+.cell-owned-p4 { border-color: var(--neon-gold) !important; box-shadow: 0 0 10px rgba(251,191,36,0.4) !important; }
+/* Tokens */
+.token {
+  width: 18px; height: 18px; border-radius: 50%;
+  position: absolute; z-index: 10;
+  transition: all 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+  box-shadow: 0 0 10px currentColor;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 10px; font-weight: bold;
+}
+.token.moving { animation: tokenBounce 0.3s ease; }
+@keyframes tokenBounce {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.4); }
+}
+/* Dice */
+.dice-container { perspective: 600px; width: 70px; height: 70px; margin: 0 auto; }
+.dice-3d {
+  width: 70px; height: 70px; position: relative;
+  transform-style: preserve-3d;
+  transition: transform 0.1s;
+}
+.dice-3d.rolling { animation: diceRoll 1.2s cubic-bezier(0.25, 0.46, 0.45, 0.94); }
+@keyframes diceRoll {
+  0%   { transform: rotateX(0) rotateY(0) rotateZ(0); }
+  20%  { transform: rotateX(180deg) rotateY(90deg) rotateZ(45deg); }
+  40%  { transform: rotateX(360deg) rotateY(180deg) rotateZ(90deg); }
+  60%  { transform: rotateX(540deg) rotateY(270deg) rotateZ(180deg); }
+  80%  { transform: rotateX(640deg) rotateY(320deg) rotateZ(270deg); }
+  100% { transform: rotateX(720deg) rotateY(360deg) rotateZ(360deg); }
+}
+.dice-face {
+  position: absolute; width: 70px; height: 70px;
+  background: linear-gradient(135deg, #ffffff 0%, #e8e8e8 100%);
+  border: 2px solid #ccc; border-radius: 12px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+  padding: 10px; gap: 6px;
+}
+.dice-face.f1 { transform: translateZ(35px); }
+.dice-face.f2 { transform: rotateY(180deg) translateZ(35px); }
+.dice-face.f3 { transform: rotateY(90deg) translateZ(35px); }
+.dice-face.f4 { transform: rotateY(-90deg) translateZ(35px); }
+.dice-face.f5 { transform: rotateX(90deg) translateZ(35px); }
+.dice-face.f6 { transform: rotateX(-90deg) translateZ(35px); }
+.dice-dot {
+  width: 12px; height: 12px; border-radius: 50%;
+  background: radial-gradient(circle at 30% 30%, #555, #111);
+}
+/* Buttons */
+.btn-neon {
+  font-family: 'Orbitron', sans-serif;
+  background: linear-gradient(135deg, rgba(0,212,255,0.2), rgba(168,85,247,0.2));
+  border: 1px solid var(--neon-blue);
+  color: var(--neon-blue);
+  padding: 10px 24px; border-radius: 12px;
+  font-size: 0.85rem; font-weight: 700;
+  cursor: pointer; transition: all 0.3s ease;
+  text-transform: uppercase; letter-spacing: 1px;
+  position: relative; overflow: hidden;
+}
+.btn-neon:hover {
+  background: linear-gradient(135deg, rgba(0,212,255,0.4), rgba(168,85,247,0.4));
+  box-shadow: 0 0 20px rgba(0,212,255,0.5), 0 0 40px rgba(0,212,255,0.2);
+  transform: translateY(-2px);
+}
+.btn-neon:active { transform: scale(0.95); }
+.btn-neon:disabled { opacity: 0.4; cursor: not-allowed; transform: none !important; box-shadow: none !important; }
+/* Modal */
+.modal-overlay {
+  position: fixed; inset: 0; z-index: 100;
+  background: rgba(0,0,0,0.7); backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity 0.4s ease;
+  padding: 16px;
+}
+.modal-overlay.show { opacity: 1; pointer-events: all; }
+.modal-content {
+  transform: scale(0.8) translateY(30px);
+  transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  width: 100%; max-width: 420px;
+}
+.modal-overlay.show .modal-content { transform: scale(1) translateY(0); }
+/* Quiz timer */
+.timer-bar {
+  height: 4px; border-radius: 2px;
+  background: linear-gradient(90deg, var(--neon-green), var(--neon-blue));
+  transition: width 0.1s linear;
+}
+.timer-bar.low { background: linear-gradient(90deg, #ef4444, var(--neon-gold)); }
+/* Confetti */
+.confetti-piece {
+  position: fixed; width: 10px; height: 10px;
+  z-index: 200; pointer-events: none;
+  animation: confettiFall 3s linear forwards;
+}
+@keyframes confettiFall {
+  0%   { transform: translateY(-100%) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+}
+/* Floating money */
+.float-money {
+  position: absolute; z-index: 50; pointer-events: none;
+  font-family: 'Orbitron', sans-serif; font-weight: 700;
+  animation: moneyFloat 2s ease-out forwards;
+}
+@keyframes moneyFloat {
+  0%   { transform: translateY(0) scale(0.5); opacity: 0; }
+  20%  { transform: translateY(-10px) scale(1.2); opacity: 1; }
+  100% { transform: translateY(-60px) scale(0.8); opacity: 0; }
+}
+/* Screen shake */
+.shake { animation: screenShake 0.4s ease; }
+@keyframes screenShake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-3px) rotate(-0.5deg); }
+  75% { transform: translateX(3px) rotate(0.5deg); }
+}
+/* Streak badge */
+.streak-badge {
+  position: fixed; top: 20px; right: 20px; z-index: 90;
+  padding: 8px 16px; border-radius: 20px;
+  font-family: 'Orbitron', sans-serif; font-size: 0.75rem;
+  background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(245,158,11,0.3));
+  border: 1px solid var(--neon-gold);
+  color: var(--neon-gold);
+  transform: scale(0); transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.streak-badge.show { transform: scale(1); }
+/* Winner screen */
+.winner-screen {
+  position: fixed; inset: 0; z-index: 150;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at center, rgba(10,14,26,0.95), rgba(10,14,26,0.99));
+  opacity: 0; pointer-events: none; transition: opacity 0.8s ease;
+}
+.winner-screen.show { opacity: 1; pointer-events: all; }
+.trophy-icon { font-size: 80px; animation: trophyBounce 2s ease-in-out infinite; }
+@keyframes trophyBounce {
+  0%, 100% { transform: translateY(0) scale(1); }
+  50% { transform: translateY(-15px) scale(1.1); }
+}
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--neon-blue); border-radius: 2px; }
+.card-flip { animation: cardFlip 0.8s ease; }
+@keyframes cardFlip {
+  0%   { transform: perspective(600px) rotateY(90deg) scale(0.8); opacity: 0; }
+  50%  { transform: perspective(600px) rotateY(-10deg) scale(1.05); }
+  100% { transform: perspective(600px) rotateY(0deg) scale(1); opacity: 1; }
+}
+@media (max-width: 640px) {
+  .board-cell { font-size: 0.4rem; }
+  .token { width: 14px; height: 14px; font-size: 8px; }
+}
+</style>
+</head>
+<body class="h-full">
+
+<!-- Animated Background -->
+<div class="cyber-bg" id="cyberBg"></div>
+
+<!-- Streak Badge -->
+<div class="streak-badge" id="streakBadge">
+  🔥 <span id="streakCount">0</span> Streak!
+</div>
+
+<!-- App Wrapper -->
+<div id="app" class="relative z-10 h-full flex flex-col overflow-auto">
+
+  <!-- ===== START SCREEN ===== -->
+  <div id="startScreen" class="h-full flex flex-col items-center justify-center p-4">
+    <div class="glass p-8 text-center max-w-md w-full">
+      <div class="text-5xl mb-3">🎲</div>
+      <h1 class="neon-text text-2xl md:text-3xl font-black mb-2" id="titleText">ASK MONOPOLY</h1>
+      <p class="text-sm text-cyan-300/70 mb-6 font-medium">Kuiz Asas Sains Komputer • Tingkatan 1–3</p>
+      <div class="space-y-4 mb-6">
+        <div>
+          <label class="text-xs text-slate-400 block mb-1">Bilangan Pemain</label>
+          <select id="playerCount" onchange="updatePlayerNameInputs()" class="w-full bg-slate-800/80 border border-cyan-500/30 rounded-lg p-2 text-white text-sm focus:border-cyan-400 outline-none">
+            <option value="2">2 Pemain</option>
+            <option value="3">3 Pemain</option>
+            <option value="4">4 Pemain</option>
+          </select>
+        </div>
+        <div id="playerNames" class="space-y-2"></div>
+      </div>
+      <button class="btn-neon w-full" onclick="startGame()">
+        🚀 MULA PERMAINAN
+      </button>
+      <div class="mt-4 text-xs text-slate-500">
+        <p>💡 Jawab kuiz untuk +RM100 bonus!</p>
+        <p>🏠 Beli harta untuk kumpul sewa</p>
+        <p>🏆 Pemain paling kaya menang!</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== GAME SCREEN ===== -->
+  <div id="gameScreen" class="h-full hidden flex flex-col">
+
+    <!-- Top HUD -->
+    <div class="flex-shrink-0 p-2 flex items-center justify-between">
+      <div class="glass-sm px-3 py-1 flex items-center gap-2">
+        <span class="text-xs text-cyan-300" id="currentPlayerHud">-</span>
+      </div>
+      <div class="glass-sm px-3 py-1">
+        <span class="text-xs text-slate-400">Pusingan <span id="roundNum">1</span></span>
+      </div>
+    </div>
+
+    <!-- Board Area -->
+    <div class="flex-1 flex items-center justify-center p-2 overflow-hidden">
+      <div class="board-container" id="boardContainer"></div>
+    </div>
+
+    <!-- Bottom Panel -->
+    <div class="flex-shrink-0 p-2">
+      <div class="glass p-3">
+        <!-- Players Info Bar -->
+        <div id="playersBar" class="flex gap-2 mb-3 overflow-x-auto pb-1"></div>
+        <!-- Dice & Roll Button -->
+        <div class="flex items-center gap-4 justify-center">
+          <div class="dice-container">
+            <div class="dice-3d" id="dice3d">
+              <div class="dice-face f1"></div>
+              <div class="dice-face f2"></div>
+              <div class="dice-face f3"></div>
+              <div class="dice-face f4"></div>
+              <div class="dice-face f5"></div>
+              <div class="dice-face f6"></div>
+            </div>
+          </div>
+          <button class="btn-neon" id="rollBtn" onclick="rollDice()">🎲 LEMPAR DADU</button>
+        </div>
+        <!-- Game Log -->
+        <div id="gameLog" class="mt-2 text-xs text-slate-400 text-center h-5 overflow-hidden"></div>
+      </div>
+    </div>
+
+  </div><!-- end gameScreen -->
+
+</div><!-- end app -->
+
+<!-- ===== QUIZ MODAL ===== -->
+<div class="modal-overlay" id="quizModal">
+  <div class="modal-content glass p-5">
+    <div class="flex justify-between items-center mb-3">
+      <span class="text-xs text-cyan-400 font-bold font-[Orbitron]" id="quizCategory">SOALAN</span>
+      <span class="text-xs text-slate-400" id="quizTimer">⏱ 30s</span>
+    </div>
+    <div class="w-full bg-slate-700/50 rounded-full h-1 mb-4">
+      <div class="timer-bar" id="timerBar" style="width:100%"></div>
+    </div>
+    <p class="text-sm md:text-base font-semibold mb-4" id="quizQuestion"></p>
+    <div class="space-y-2" id="quizOptions"></div>
+  </div>
+</div>
+
+<!-- ===== CARD MODAL ===== -->
+<div class="modal-overlay" id="cardModal">
+  <div class="modal-content glass p-6 text-center card-flip">
+    <div class="text-4xl mb-3" id="cardIcon">🎁</div>
+    <h3 class="text-lg font-bold mb-2 font-[Orbitron]" id="cardTitle"></h3>
+    <p class="text-sm text-slate-300 mb-4" id="cardDesc"></p>
+    <button class="btn-neon" onclick="closeCardModal()">OK</button>
+  </div>
+</div>
+
+<!-- ===== PROPERTY MODAL ===== -->
+<div class="modal-overlay" id="propModal">
+  <div class="modal-content glass p-5 text-center">
+    <div class="text-3xl mb-2">🏠</div>
+    <h3 class="text-lg font-bold mb-2 font-[Orbitron] text-cyan-300" id="propName"></h3>
+    <p class="text-sm text-slate-300 mb-1" id="propPrice"></p>
+    <p class="text-xs text-slate-400 mb-4" id="propRent"></p>
+    <div class="flex gap-3 justify-center">
+      <button class="btn-neon" id="buyBtn" onclick="buyProperty()">💳 BELI</button>
+      <button class="btn-neon" style="border-color:var(--neon-pink);color:var(--neon-pink)" onclick="skipProperty()">❌ LANGKAU</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== WINNER SCREEN ===== -->
+<div class="winner-screen" id="winnerScreen">
+  <div class="trophy-icon">🏆</div>
+  <h1 class="neon-text text-3xl font-black mt-4" id="winnerName"></h1>
+  <p class="text-cyan-300/70 mt-2">Memenangi Permainan!</p>
+  <div class="glass p-4 mt-6 w-72" id="leaderboard"></div>
+  <button class="btn-neon mt-6" onclick="location.reload()">🔄 MAIN SEMULA</button>
+</div>
+
+<script>
+// ===== AUDIO SYSTEM =====
+const AudioCtx = window.AudioContext || window.webkitAudioContext;
+let audioCtx;
+function getAudio() { if (!audioCtx) audioCtx = new AudioCtx(); return audioCtx; }
+function playTone(freq, dur, type='sine', vol=0.15) {
+  try {
+    const ctx = getAudio();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + dur);
+  } catch(e) {}
+}
+const SFX = {
+  click:      () => playTone(800, 0.08, 'square', 0.1),
+  hover:      () => playTone(1200, 0.04, 'sine', 0.05),
+  diceRoll:   () => { for(let i=0;i<6;i++) setTimeout(()=>playTone(200+Math.random()*400,0.08,'triangle',0.1),i*80); },
+  move:       () => playTone(500, 0.1, 'sine', 0.08),
+  buy:        () => { playTone(523,0.1); setTimeout(()=>playTone(659,0.1),100); setTimeout(()=>playTone(784,0.15),200); },
+  correct:    () => { playTone(523,0.1); setTimeout(()=>playTone(784,0.2),100); },
+  wrong:      () => { playTone(200, 0.3, 'sawtooth', 0.1); },
+  cardReveal: () => { playTone(400,0.1); setTimeout(()=>playTone(600,0.1),80); setTimeout(()=>playTone(800,0.15),160); },
+  reward:     () => { [523,659,784,1047].forEach((f,i)=>setTimeout(()=>playTone(f,0.15),i*100)); },
+  bankrupt:   () => { playTone(150, 0.5, 'sawtooth', 0.15); },
+  victory:    () => { [523,659,784,1047,1319].forEach((f,i)=>setTimeout(()=>playTone(f,0.2),i*150)); }
+};
+
+// ===== GAME DATA =====
+const BOARD = [
+  {id:0,  type:'start',      name:'MULA',        color:'#34d399'},
+  {id:1,  type:'property',   name:'Binary',       price:60,  rent:10, color:'#8b5cf6', cat:'T1'},
+  {id:2,  type:'quiz',       name:'KUIZ',         color:'#06b6d4'},
+  {id:3,  type:'property',   name:'Algorithm',    price:80,  rent:15, color:'#8b5cf6', cat:'T1'},
+  {id:4,  type:'tax',        name:'CUKAI RM100',  amount:100,          color:'#ef4444'},
+  {id:5,  type:'property',   name:'Hardware',     price:120, rent:20, color:'#f59e0b', cat:'T1'},
+  {id:6,  type:'chance',     name:'PELUANG',      color:'#fbbf24'},
+  {id:7,  type:'property',   name:'Software',     price:140, rent:25, color:'#f59e0b', cat:'T2'},
+  {id:8,  type:'quiz',       name:'KUIZ',         color:'#06b6d4'},
+  {id:9,  type:'property',   name:'Internet',     price:160, rent:30, color:'#10b981', cat:'T2'},
+  {id:10, type:'jail',       name:'PENJARA',      color:'#64748b'},
+  {id:11, type:'property',   name:'Database',     price:180, rent:35, color:'#10b981', cat:'T2'},
+  {id:12, type:'quiz',       name:'KUIZ',         color:'#06b6d4'},
+  {id:13, type:'property',   name:'Network',      price:200, rent:40, color:'#3b82f6', cat:'T2'},
+  {id:14, type:'chance',     name:'PELUANG',      color:'#fbbf24'},
+  {id:15, type:'property',   name:'Cyber',        price:220, rent:45, color:'#3b82f6', cat:'T3'},
+  {id:16, type:'misfortune', name:'MALANG',       color:'#dc2626'},
+  {id:17, type:'property',   name:'Cloud',        price:240, rent:50, color:'#ec4899', cat:'T3'},
+  {id:18, type:'quiz',       name:'KUIZ',         color:'#06b6d4'},
+  {id:19, type:'property',   name:'AI & Robot',   price:280, rent:60, color:'#ec4899', cat:'T3'},
+  {id:20, type:'parking',    name:'PARKING',      color:'#64748b'},
+  {id:21, type:'property',   name:'Big Data',     price:300, rent:70, color:'#f97316', cat:'T3'},
+  {id:22, type:'chance',     name:'PELUANG',      color:'#fbbf24'},
+  {id:23, type:'property',   name:'IoT',          price:320, rent:80, color:'#f97316', cat:'T3'},
+  {id:24, type:'property',   name:'Blockchain',   price:350, rent:90, color:'#e11d48', cat:'T3'}
+];
+
+const QUIZ_BANK = [
+  {q:"Apakah unit terkecil data dalam komputer?",        o:["Bit","Byte","Nibble","Word"],                                      a:0, t:"T1"},
+  {q:"1 Byte bersamaan berapa bit?",                     o:["4","8","16","32"],                                                 a:1, t:"T1"},
+  {q:"Apakah fungsi CPU?",                               o:["Simpan data","Proses data","Papar grafik","Cetak dokumen"],        a:1, t:"T1"},
+  {q:"RAM ialah memori jenis?",                          o:["Kekal","Sementara","Luaran","Maya"],                               a:1, t:"T1"},
+  {q:"Sistem penomboran binari menggunakan asas?",       o:["2","8","10","16"],                                                 a:0, t:"T1"},
+  {q:"Apakah peranti output?",                           o:["Papan kekunci","Tetikus","Monitor","Pengimbas"],                   a:2, t:"T1"},
+  {q:"Contoh sistem pengendalian?",                      o:["Windows","Photoshop","Chrome","Excel"],                           a:0, t:"T1"},
+  {q:"Apakah fungsi OS?",                                o:["Mengurus sumber komputer","Mencetak sahaja","Bermain game","Tiada"],a:0, t:"T1"},
+  {q:"HTTP bermaksud?",                                  o:["HyperText Transfer Protocol","High Tech Program","Home Tool Page","None"], a:0, t:"T2"},
+  {q:"Apakah fungsi firewall?",                          o:["Mempercepatkan internet","Melindungi rangkaian","Menyimpan fail","Mencetak"], a:1, t:"T2"},
+  {q:"SQL digunakan untuk?",                             o:["Grafik","Pangkalan data","Animasi","Audio"],                      a:1, t:"T2"},
+  {q:"Apakah topologi bintang?",                         o:["Semua disambung ke hub pusat","Bersambung secara bulatan","Tiada pusat","Rawak"], a:0, t:"T2"},
+  {q:"IP Address berfungsi untuk?",                      o:["Mengenal pasti peranti","Menyimpan data","Memadam virus","Mencetak"], a:0, t:"T2"},
+  {q:"Apakah malware?",                                  o:["Perisian hasad","Perkakasan","Sistem operasi","Permainan"],       a:0, t:"T2"},
+  {q:"Apakah AI?",                                       o:["Kecerdasan Buatan","Antara Internet","Auto Install","Tiada"],     a:0, t:"T3"},
+  {q:"Apakah IoT?",                                      o:["Internet of Things","Input of Text","Install on Time","Tiada"],   a:0, t:"T3"},
+  {q:"Cloud computing merujuk kepada?",                  o:["Pengkomputeran awan","Simpanan CD","Cuaca","Tiada"],              a:0, t:"T3"},
+  {q:"Blockchain digunakan dalam?",                      o:["Cryptocurrency","Memasak","Sukan","Pertanian"],                   a:0, t:"T3"},
+  {q:"Big Data merujuk kepada?",                         o:["Data yang sangat besar dan kompleks","Fail Word","Gambar besar","Tiada"], a:0, t:"T3"},
+  {q:"VPN berfungsi untuk?",                             o:["Menyembunyikan identiti dalam talian","Menambah RAM","Memasang perisian","Mencetak"], a:0, t:"T3"},
+];
+
+const CHANCE_CARDS = [
+  {text:"Anda memenangi pertandingan coding! Terima RM150",  amount:150},
+  {text:"Projek IT berjaya! Terima RM100",                   amount:100},
+  {text:"Bonus hackathon! Terima RM200",                     amount:200},
+  {text:"Anda dapat biasiswa ICT! Terima RM250",             amount:250},
+  {text:"Jualan app berjaya! Terima RM180",                  amount:180},
+];
+
+const MISFORTUNE_CARDS = [
+  {text:"Komputer anda kena virus! Bayar RM100",             amount:-100},
+  {text:"Data hilang! Bayar RM150 untuk recovery",           amount:-150},
+  {text:"Server down! Bayar RM80",                           amount:-80},
+  {text:"Lesen software tamat! Bayar RM120",                 amount:-120},
+  {text:"Kena hack! Bayar RM200 untuk keselamatan",          amount:-200},
+];
+
+// ===== GAME STATE =====
+let players = [];
+let currentPlayerIdx = 0;
+let gameActive = false;
+let roundNumber = 1;
+let streak = 0;
+let quizTimer = null;
+let quizTimeLeft = 30;
+let pendingProperty = null;
+
+const PLAYER_COLORS = ['#00d4ff', '#f472b6', '#34d399', '#fbbf24'];
+const PLAYER_EMOJIS = ['🚀', '💎', '⚡', '🌟'];
+
+// ===== BOARD =====
+function buildBoard() {
+  const container = document.getElementById('boardContainer');
+  container.innerHTML = '';
+  const size = 100 / 8;
+  BOARD.forEach((cell, i) => {
+    let x, y, w, h;
+    if (i <= 6) {
+      x = (6 - i) * size; y = 100 - size; w = size; h = size;
+    } else if (i <= 12) {
+      x = 0; y = (100 - size) - (i - 6) * size; w = size; h = size;
+    } else if (i <= 18) {
+      x = (i - 12) * size; y = 0; w = size; h = size;
+    } else {
+      x = 100 - size; y = (i - 18) * size; w = size; h = size;
+    }
+    const div = document.createElement('div');
+    div.className = 'board-cell';
+    div.id = 'cell-' + i;
+    div.style.cssText = 'left:' + x + '%;top:' + y + '%;width:' + w + '%;height:' + h + '%;';
+    div.innerHTML = '<span style="color:' + cell.color + ';font-weight:700;font-size:0.5rem">' + getIcon(cell.type) + '</span><span class="leading-tight" style="font-size:0.45rem">' + cell.name + '</span>';
+    container.appendChild(div);
+  });
+  // Center label
+  const center = document.createElement('div');
+  center.className = 'absolute flex flex-col items-center justify-center text-center';
+  center.style.cssText = 'left:' + size + '%;top:' + size + '%;width:' + (100 - size * 2) + '%;height:' + (100 - size * 2) + '%;pointer-events:none;';
+  center.innerHTML = '<span class="neon-text text-lg md:text-xl font-black">ASK</span><span class="text-xs text-cyan-300/50">MONOPOLY</span>';
+  container.appendChild(center);
+}
+
+function getIcon(type) {
+  const icons = {
+    start: '🏁', property: '🏠', quiz: '💻',
+    chance: '🎁', misfortune: '⚡', tax: '💸',
+    jail: '🔒', parking: '🅿️'
+  };
+  return icons[type] || '•';
+}
+
+function getCellPosition(idx) {
+  const container = document.getElementById('boardContainer');
+  const cell = document.getElementById('cell-' + idx);
+  if (!cell || !container) return {x:0, y:0};
+  return {
+    x: cell.offsetLeft + cell.offsetWidth / 2,
+    y: cell.offsetTop + cell.offsetHeight / 2
+  };
+}
+
+// ===== PARTICLES =====
+function initParticles() {
+  const bg = document.getElementById('cyberBg');
+  for (let i = 0; i < 20; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const s = Math.random() * 4 + 2;
+    const colors = ['#00d4ff','#a855f7','#34d399','#fbbf24'];
+    p.style.cssText = 'width:' + s + 'px;height:' + s + 'px;left:' + (Math.random() * 100) + '%;' +
+      'background:' + colors[Math.floor(Math.random() * 4)] + ';' +
+      'animation-duration:' + (Math.random() * 8 + 6) + 's;' +
+      'animation-delay:' + (Math.random() * 5) + 's;opacity:0.4;';
+    bg.appendChild(p);
+  }
+}
+
+// ===== CONFETTI =====
+function spawnConfetti(count) {
+  count = count || 40;
+  const colors = ['#00d4ff','#a855f7','#f472b6','#34d399','#fbbf24','#ef4444'];
+  for (let i = 0; i < count; i++) {
+    const c = document.createElement('div');
+    c.className = 'confetti-piece';
+    c.style.cssText = 'left:' + (Math.random() * 100) + '%;' +
+      'background:' + colors[Math.floor(Math.random() * colors.length)] + ';' +
+      'animation-delay:' + (Math.random()) + 's;' +
+      'transform:rotate(' + (Math.random() * 360) + 'deg);' +
+      'border-radius:' + (Math.random() > 0.5 ? '50%' : '2px') + ';' +
+      'width:' + (Math.random() * 8 + 5) + 'px;height:' + (Math.random() * 8 + 5) + 'px;';
+    document.body.appendChild(c);
+    setTimeout(() => c.remove(), 3500);
+  }
+}
+
+// ===== FLOATING MONEY =====
+function showFloatMoney(text, color, cellIdx) {
+  const pos = getCellPosition(cellIdx);
+  const container = document.getElementById('boardContainer');
+  const el = document.createElement('div');
+  el.className = 'float-money';
+  el.style.cssText = 'left:' + pos.x + 'px;top:' + pos.y + 'px;color:' + color + ';font-size:0.8rem;';
+  el.textContent = text;
+  container.appendChild(el);
+  setTimeout(() => el.remove(), 2000);
+}
+
+// ===== PLAYER SETUP =====
+function updatePlayerNameInputs() {
+  const count = parseInt(document.getElementById('playerCount').value);
+  const div = document.getElementById('playerNames');
+  div.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const input = document.createElement('input');
+    input.id = 'pname' + i;
+    input.className = 'w-full bg-slate-800/80 border border-cyan-500/30 rounded-lg p-2 text-white text-sm focus:border-cyan-400 outline-none';
+    input.placeholder = 'Nama Pemain ' + (i + 1);
+    input.value = 'Pemain ' + (i + 1);
+    div.appendChild(input);
+  }
+}
+
+function startGame() {
+  SFX.click();
+  const count = parseInt(document.getElementById('playerCount').value);
+  players = [];
+  for (let i = 0; i < count; i++) {
+    const nameEl = document.getElementById('pname' + i);
+    const name = (nameEl && nameEl.value.trim()) ? nameEl.value.trim() : ('Pemain ' + (i + 1));
+    players.push({
+      name: name,
+      money: 1500,
+      position: 0,
+      properties: [],
+      color: PLAYER_COLORS[i],
+      emoji: PLAYER_EMOJIS[i],
+      bankrupt: false
+    });
+  }
+  currentPlayerIdx = 0;
+  gameActive = true;
+  roundNumber = 1;
+  streak = 0;
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameScreen').classList.remove('hidden');
+  buildBoard();
+  renderTokens();
+  updateHUD();
+  log(players[0].emoji + ' ' + players[0].name + ' mula!');
+}
+
+// ===== TOKENS =====
+function renderTokens() {
+  document.querySelectorAll('.token').forEach(t => t.remove());
+  const container = document.getElementById('boardContainer');
+  players.forEach((p, i) => {
+    if (p.bankrupt) return;
+    const token = document.createElement('div');
+    token.className = 'token';
+    token.id = 'token-' + i;
+    token.style.color = p.color;
+    token.style.background = 'radial-gradient(circle at 30% 30%, ' + p.color + ', ' + p.color + '88)';
+    token.textContent = p.emoji;
+    const pos = getCellPosition(p.position);
+    const offset = i * 6 - 6;
+    token.style.left = (pos.x + offset - 9) + 'px';
+    token.style.top = (pos.y - 9) + 'px';
+    container.appendChild(token);
+  });
+}
+
+async function animateTokenMove(playerIdx, from, to) {
+  const token = document.getElementById('token-' + playerIdx);
+  if (!token) return;
+  const steps = [];
+  let pos = from;
+  while (pos !== to) {
+    pos = (pos + 1) % BOARD.length;
+    steps.push(pos);
+  }
+  for (const step of steps) {
+    const p = getCellPosition(step);
+    const offset = playerIdx * 6 - 6;
+    token.style.left = (p.x + offset - 9) + 'px';
+    token.style.top = (p.y - 9) + 'px';
+    token.classList.add('moving');
+    SFX.move();
+    if (step === 0 && from !== 0) {
+      players[playerIdx].money += 200;
+      showFloatMoney('+RM200', '#34d399', 0);
+      SFX.reward();
+    }
+    await sleep(200);
+    token.classList.remove('moving');
+  }
+  document.querySelectorAll('.active-cell').forEach(c => c.classList.remove('active-cell'));
+  const activeCell = document.getElementById('cell-' + to);
+  if (activeCell) activeCell.classList.add('active-cell');
+}
+
+// ===== DICE =====
+async function rollDice() {
+  if (!gameActive) return;
+  const btn = document.getElementById('rollBtn');
+  btn.disabled = true;
+  SFX.diceRoll();
+  const dice = document.getElementById('dice3d');
+  dice.classList.add('rolling');
+  document.getElementById('app').classList.add('shake');
+  const result = Math.floor(Math.random() * 6) + 1;
+  updateDiceFaces(result);
+  await sleep(1300);
+  dice.classList.remove('rolling');
+  document.getElementById('app').classList.remove('shake');
+  const rotations = {
+    1: 'rotateX(0) rotateY(0)',
+    2: 'rotateX(0) rotateY(180deg)',
+    3: 'rotateX(0) rotateY(90deg)',
+    4: 'rotateX(0) rotateY(-90deg)',
+    5: 'rotateX(-90deg) rotateY(0)',
+    6: 'rotateX(90deg) rotateY(0)'
+  };
+  dice.style.transform = rotations[result];
+  const p = players[currentPlayerIdx];
+  const from = p.position;
+  const to = (from + result) % BOARD.length;
+  p.position = to;
+  log(p.emoji + ' ' + p.name + ' dapat ' + result + '! Bergerak ke ' + BOARD[to].name);
+  await animateTokenMove(currentPlayerIdx, from, to);
+  await handleCell(to);
+  updateHUD();
+}
+
+function updateDiceFaces(value) {
+  const faces = document.querySelectorAll('.dice-face');
+  const dotPatterns = {
+    1: [[50,50]],
+    2: [[25,25],[75,75]],
+    3: [[25,25],[50,50],[75,75]],
+    4: [[25,25],[75,25],[25,75],[75,75]],
+    5: [[25,25],[75,25],[50,50],[25,75],[75,75]],
+    6: [[25,25],[75,25],[25,50],[75,50],[25,75],[75,75]]
+  };
+  faces.forEach((face, i) => {
+    const num = i + 1;
+    const dots = dotPatterns[num];
+    face.innerHTML = dots.map(([x,y]) =>
+      '<div class="dice-dot" style="position:absolute;left:' + x + '%;top:' + y + '%;transform:translate(-50%,-50%)"></div>'
+    ).join('');
+  });
+}
+
+// ===== CELL HANDLING =====
+async function handleCell(cellIdx) {
+  const cell = BOARD[cellIdx];
+  const p = players[currentPlayerIdx];
+  switch (cell.type) {
+    case 'property':
+      const owner = players.find(pl => pl.properties.includes(cellIdx));
+      if (owner && owner !== p) {
+        p.money -= cell.rent;
+        owner.money += cell.rent;
+        showFloatMoney('-RM' + cell.rent, '#ef4444', cellIdx);
+        log(p.emoji + ' Bayar sewa RM' + cell.rent + ' kepada ' + owner.emoji);
+        SFX.click();
+      } else if (!owner) {
+        if (p.money >= cell.price) {
+          pendingProperty = cellIdx;
+          showPropModal(cell);
+          return;
+        }
+      }
+      break;
+    case 'quiz':
+      await showQuiz();
+      return;
+    case 'chance':
+      showChanceCard();
+      return;
+    case 'misfortune':
+      showMisfortuneCard();
+      return;
+    case 'tax':
+      p.money -= cell.amount;
+      showFloatMoney('-RM' + cell.amount, '#ef4444', cellIdx);
+      log(p.emoji + ' Bayar cukai RM' + cell.amount);
+      SFX.click();
+      break;
+    case 'jail':
+      log(p.emoji + ' Melawat penjara sahaja!');
+      break;
+    case 'parking':
+      log(p.emoji + ' Free Parking! Rehat sekejap.');
+      break;
+    default:
+      break;
+  }
+  checkBankrupt();
+  endTurn();
+}
+
+// ===== PROPERTY =====
+function showPropModal(cell) {
+  document.getElementById('propName').textContent = cell.name;
+  document.getElementById('propPrice').textContent = 'Harga: RM' + cell.price;
+  document.getElementById('propRent').textContent = 'Sewa per giliran: RM' + cell.rent;
+  document.getElementById('propModal').classList.add('show');
+}
+
+function buyProperty() {
+  SFX.buy();
+  const p = players[currentPlayerIdx];
+  const cell = BOARD[pendingProperty];
+  p.money -= cell.price;
+  p.properties.push(pendingProperty);
+  showFloatMoney('-RM' + cell.price, '#fbbf24', pendingProperty);
+  log(p.emoji + ' Beli ' + cell.name + '!');
+  updateCellOwnership(pendingProperty, currentPlayerIdx);
+  document.getElementById('propModal').classList.remove('show');
+  pendingProperty = null;
+  checkBankrupt();
+  endTurn();
+}
+
+function skipProperty() {
+  SFX.click();
+  document.getElementById('propModal').classList.remove('show');
+  pendingProperty = null;
+  endTurn();
+}
+
+function updateCellOwnership(cellIdx, playerIdx) {
+  const el = document.getElementById('cell-' + cellIdx);
+  if (el) el.classList.add('cell-owned-p' + (playerIdx + 1));
+}
+
+// ===== QUIZ =====
+let quizResolve = null;
+
+async function showQuiz() {
+  return new Promise((resolve) => {
+    quizResolve = resolve;
+    const q = QUIZ_BANK[Math.floor(Math.random() * QUIZ_BANK.length)];
+    document.getElementById('quizCategory').textContent = '📚 ' + q.t;
+    document.getElementById('quizQuestion').textContent = q.q;
+    const opts = document.getElementById('quizOptions');
+    opts.innerHTML = '';
+    q.o.forEach((opt, i) => {
+      const btn = document.createElement('button');
+      btn.className = 'w-full text-left glass-sm p-3 text-sm hover:border-cyan-400 transition-all';
+      btn.textContent = String.fromCharCode(65 + i) + '. ' + opt;
+      btn.onclick = () => answerQuiz(i, q.a, btn);
+      opts.appendChild(btn);
+    });
+    quizTimeLeft = 30;
+    document.getElementById('quizTimer').textContent = '⏱ 30s';
+    document.getElementById('timerBar').style.width = '100%';
+    document.getElementById('timerBar').classList.remove('low');
+    document.getElementById('quizModal').classList.add('show');
+    SFX.cardReveal();
+    quizTimer = setInterval(() => {
+      quizTimeLeft--;
+      document.getElementById('quizTimer').textContent = '⏱ ' + quizTimeLeft + 's';
+      document.getElementById('timerBar').style.width = (quizTimeLeft / 30 * 100) + '%';
+      if (quizTimeLeft <= 10) document.getElementById('timerBar').classList.add('low');
+      if (quizTimeLeft <= 0) {
+        clearInterval(quizTimer);
+        quizTimeout();
+      }
+    }, 1000);
+  });
+}
+
+function answerQuiz(selected, correct, btn) {
+  clearInterval(quizTimer);
+  const opts = document.querySelectorAll('#quizOptions button');
+  opts.forEach(b => b.onclick = null);
+  if (selected === correct) {
+    btn.style.borderColor = 'var(--neon-green)';
+    btn.style.boxShadow = '0 0 20px rgba(52,211,153,0.5)';
+    const reward = 100;
+    players[currentPlayerIdx].money += reward;
+    showFloatMoney('+RM' + reward, '#34d399', players[currentPlayerIdx].position);
+    streak++;
+    updateStreak();
+    SFX.correct();
+    spawnConfetti(15);
+    log(players[currentPlayerIdx].emoji + ' Jawapan BETUL! +RM' + reward);
+  } else {
+    btn.style.borderColor = '#ef4444';
+    btn.style.boxShadow = '0 0 20px rgba(239,68,68,0.5)';
+    if (opts[correct]) opts[correct].style.borderColor = 'var(--neon-green)';
+    streak = 0;
+    updateStreak();
+    SFX.wrong();
+    const modal = document.getElementById('quizModal').querySelector('.modal-content');
+    modal.classList.add('shake');
+    setTimeout(() => modal.classList.remove('shake'), 400);
+    log(players[currentPlayerIdx].emoji + ' Jawapan salah!');
+  }
+  setTimeout(() => {
+    document.getElementById('quizModal').classList.remove('show');
+    checkBankrupt();
+    endTurn();
+    if (quizResolve) { quizResolve(); quizResolve = null; }
+  }, 1500);
+}
+
+function quizTimeout() {
+  SFX.wrong();
+  streak = 0;
+  updateStreak();
+  log(players[currentPlayerIdx].emoji + ' Masa tamat!');
+  setTimeout(() => {
+    document.getElementById('quizModal').classList.remove('show');
+    checkBankrupt();
+    endTurn();
+    if (quizResolve) { quizResolve(); quizResolve = null; }
+  }, 1000);
+}
+
+function updateStreak() {
+  const badge = document.getElementById('streakBadge');
+  document.getElementById('streakCount').textContent = streak;
+  if (streak >= 2) { badge.classList.add('show'); } else { badge.classList.remove('show'); }
+}
+
+// ===== CARDS =====
+function showChanceCard() {
+  const card = CHANCE_CARDS[Math.floor(Math.random() * CHANCE_CARDS.length)];
+  players[currentPlayerIdx].money += card.amount;
+  showFloatMoney('+RM' + card.amount, '#34d399', players[currentPlayerIdx].position);
+  document.getElementById('cardIcon').textContent = '🎁';
+  document.getElementById('cardTitle').textContent = 'KAD PELUANG';
+  document.getElementById('cardTitle').style.color = 'var(--neon-gold)';
+  document.getElementById('cardDesc').textContent = card.text;
+  document.getElementById('cardModal').classList.add('show');
+  SFX.cardReveal();
+  spawnConfetti(10);
+}
+
+function showMisfortuneCard() {
+  const card = MISFORTUNE_CARDS[Math.floor(Math.random() * MISFORTUNE_CARDS.length)];
+  players[currentPlayerIdx].money += card.amount;
+  showFloatMoney('' + card.amount, '#ef4444', players[currentPlayerIdx].position);
+  document.getElementById('cardIcon').textContent = '⚡';
+  document.getElementById('cardTitle').textContent = 'KAD MALANG';
+  document.getElementById('cardTitle').style.color = '#ef4444';
+  document.getElementById('cardDesc').textContent = card.text;
+  document.getElementById('cardModal').classList.add('show');
+  SFX.cardReveal();
+}
+
+function closeCardModal() {
+  SFX.click();
+  document.getElementById('cardModal').classList.remove('show');
+  checkBankrupt();
+  endTurn();
+}
+
+// ===== TURN MANAGEMENT =====
+function endTurn() {
+  if (!gameActive) return;
+  updateHUD();
+  const activePlayers = players.filter(p => !p.bankrupt);
+  if (activePlayers.length <= 1) { declareWinner(); return; }
+  do {
+    currentPlayerIdx = (currentPlayerIdx + 1) % players.length;
+  } while (players[currentPlayerIdx].bankrupt);
+  if (currentPlayerIdx === 0) roundNumber++;
+  document.getElementById('roundNum').textContent = roundNumber;
+  updateHUD();
+  document.getElementById('rollBtn').disabled = false;
+  log(players[currentPlayerIdx].emoji + ' ' + players[currentPlayerIdx].name + ' giliran!');
+}
+
+function checkBankrupt() {
+  const p = players[currentPlayerIdx];
+  if (p.money <= 0) {
+    p.bankrupt = true;
+    p.money = 0;
+    SFX.bankrupt();
+    log('💀 ' + p.emoji + ' ' + p.name + ' BANKRAP!');
+    const token = document.getElementById('token-' + currentPlayerIdx);
+    if (token) token.style.opacity = '0.3';
+  }
+}
+
+// ===== WINNER =====
+function declareWinner() {
+  gameActive = false;
+  const sorted = [...players].sort((a, b) => b.money - a.money);
+  const winner = sorted[0];
+  document.getElementById('winnerName').textContent = winner.emoji + ' ' + winner.name;
+  let lb = '<div class="space-y-2">';
+  sorted.forEach((p, i) => {
+    lb += '<div class="flex justify-between items-center text-sm ' + (i === 0 ? 'text-cyan-300 font-bold' : 'text-slate-400') + '">' +
+          '<span>' + (i + 1) + '. ' + p.emoji + ' ' + p.name + '</span>' +
+          '<span>RM' + p.money + '</span></div>';
+  });
+  lb += '</div>';
+  document.getElementById('leaderboard').innerHTML = lb;
+  setTimeout(() => {
+    document.getElementById('winnerScreen').classList.add('show');
+    SFX.victory();
+    spawnConfetti(80);
+  }, 500);
+}
+
+// ===== HUD =====
+function updateHUD() {
+  const cp = players[currentPlayerIdx];
+  document.getElementById('currentPlayerHud').textContent =
+    cp.emoji + ' ' + cp.name + ' | RM' + cp.money;
+  const bar = document.getElementById('playersBar');
+  bar.innerHTML = players.map((p, i) => {
+    const active = i === currentPlayerIdx ? 'border-cyan-400' : 'border-transparent';
+    const opacity = p.bankrupt ? 'opacity:0.3;' : '';
+    return '<div class="glass-sm px-3 py-1 flex-shrink-0 ' + active + ' border transition-all" style="' + opacity + '">' +
+           '<div class="text-xs font-bold" style="color:' + p.color + '">' + p.emoji + ' ' + p.name + '</div>' +
+           '<div class="text-xs text-slate-400">RM' + p.money + ' | 🏠 ' + p.properties.length + '</div>' +
+           '</div>';
+  }).join('');
+  // Kemaskini warna petak milik
+  players.forEach((p, i) => {
+    p.properties.forEach(cellIdx => updateCellOwnership(cellIdx, i));
+  });
+}
+
+function log(msg) {
+  document.getElementById('gameLog').textContent = msg;
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ===== INIT =====
+updatePlayerNameInputs();
+initParticles();
+updateDiceFaces(1);
+</script>
+</body>
+</html>
